@@ -1,0 +1,60 @@
+// IndusPilot – mesures DAX (table de mesures « _Mesures »)
+// Tables chargées depuis powerbi/data/*.csv – voir powerbi/README.md
+
+// ---------- Production & pannes ----------
+Cycles = COUNTROWS ( fact_cycle )
+
+Pannes = SUM ( fact_cycle[machine_failure] )
+
+Taux de panne = DIVIDE ( [Pannes], [Cycles] )
+
+MTBF (cycles) =
+// Nombre moyen de cycles entre deux pannes
+DIVIDE ( [Cycles], [Pannes] )
+
+Disponibilité estimée =
+// Hypothèse : 1 cycle = 1 unité de temps, 1 panne immobilise 5 cycles (paramètre modifiable)
+VAR ImmobilisationParPanne = 5
+RETURN 1 - DIVIDE ( [Pannes] * ImmobilisationParPanne, [Cycles] )
+
+Usure outil moyenne (min) = AVERAGE ( fact_cycle[tool_wear_min] )
+
+Puissance moyenne (W) = AVERAGE ( fact_cycle[power_w] )
+
+Événements de panne = COUNTROWS ( fact_failure_event )
+
+Part du mode =
+DIVIDE (
+    [Événements de panne],
+    CALCULATE ( [Événements de panne], ALL ( dim_failure_mode ) )
+)
+
+Taux de panne usure >= 200 min =
+CALCULATE ( [Taux de panne], fact_cycle[tool_wear_min] >= 200 )
+
+// ---------- Modèle prédictif (jeu de test uniquement) ----------
+Cycles test = CALCULATE ( [Cycles], fact_cycle[split] = "test" )
+
+Vrais positifs =
+CALCULATE ( [Cycles], fact_cycle[split] = "test", fact_cycle[machine_failure] = 1, fact_cycle[predicted_failure] = 1 )
+
+Faux positifs =
+CALCULATE ( [Cycles], fact_cycle[split] = "test", fact_cycle[machine_failure] = 0, fact_cycle[predicted_failure] = 1 )
+
+Faux négatifs =
+CALCULATE ( [Cycles], fact_cycle[split] = "test", fact_cycle[machine_failure] = 1, fact_cycle[predicted_failure] = 0 )
+
+Rappel = DIVIDE ( [Vrais positifs], [Vrais positifs] + [Faux négatifs] )
+
+Précision = DIVIDE ( [Vrais positifs], [Vrais positifs] + [Faux positifs] )
+
+F1 = DIVIDE ( 2 * [Précision] * [Rappel], [Précision] + [Rappel] )
+
+Rappel (mode rappel 90 %) =
+VAR TP = CALCULATE ( [Cycles], fact_cycle[split] = "test", fact_cycle[machine_failure] = 1, fact_cycle[alert_recall90] = 1 )
+VAR FN = CALCULATE ( [Cycles], fact_cycle[split] = "test", fact_cycle[machine_failure] = 1, fact_cycle[alert_recall90] = 0 )
+RETURN DIVIDE ( TP, TP + FN )
+
+Cycles critiques = CALCULATE ( [Cycles], fact_cycle[risk_band] = "Critique" )
+
+Score de risque moyen = AVERAGE ( fact_cycle[risk_score] )

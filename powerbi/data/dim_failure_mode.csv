@@ -1,0 +1,6 @@
+mode_code,mode_label,cause
+TWF,Usure outil,Outil remplacé ou cassé entre 200 et 240 min d'usure
+HDF,Dissipation thermique,"Écart process-air < 8,6 K et vitesse < 1 380 tr/min"
+PWF,Puissance,Puissance hors de la plage 3 500 – 9 000 W
+OSF,Surcontrainte,Usure × couple au-delà du seuil (11 000 à 13 000 min·Nm selon la qualité)
+RNF,Aléatoire,"Panne aléatoire (0,1 %), indépendante des paramètres"
